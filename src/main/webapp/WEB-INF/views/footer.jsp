@@ -1,4 +1,4 @@
-
+<%@ taglib prefix="c" uri="jakarta.tags.core" %>
 <%@ page contentType="text/html; charset=UTF-8" pageEncoding="UTF-8" %>
 
 <footer class="site-footer">
@@ -53,11 +53,31 @@
                         </a>
                     </li>
 
-                    <li>
-                        <a href="${pageContext.request.contextPath}/auth?action=register">
-                            Tham gia cộng đồng
-                        </a>
-                    </li>
+                    
+					<c:choose>
+					
+					    <c:when test="${empty sessionScope.currentUser}">
+					
+					        <li>
+					            <a href="${pageContext.request.contextPath}/auth?action=register">
+					                Tham gia cộng đồng
+					            </a>
+					        </li>
+					
+					    </c:when>
+					
+					    <c:otherwise>
+					
+					        <li>
+					            <a href="${pageContext.request.contextPath}/places?action=create">
+					                Chia sẻ địa điểm
+					            </a>
+					        </li>
+					
+					    </c:otherwise>
+					
+					</c:choose>
+
 
                 </ul>
             </div>
