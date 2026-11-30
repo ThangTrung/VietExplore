@@ -18,7 +18,7 @@ public class UserDAO {
 				user.setId(rs.getInt("id"));
 				user.setUsername(rs.getString("username"));
 				user.setRole(rs.getString("role"));
-				user.setFullname(rs.getString("role"));
+				user.setFullname(rs.getString("fullname"));
 				
 				result.add(user);
 			}
