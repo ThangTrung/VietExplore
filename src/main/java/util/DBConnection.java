@@ -8,7 +8,7 @@ public class DBConnection {
 
     private static final String HOST = "localhost";
     private static final String PORT = "3306";
-    private static final String DB_NAME = "ten_csdl";
+    private static final String DB_NAME = "vietexplore";
     private static final String USER = "root";
     private static final String PASSWORD = "";
 
