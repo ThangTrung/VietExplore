@@ -84,6 +84,9 @@ public class UserDAO {
 			
 			return pstm.executeUpdate() > 0;
 			
-		}
+		} catch (SQLIntegrityConstraintViolationException e) {
+	       //username da ton tai 
+	        return false;
+	    }
 	}
 }

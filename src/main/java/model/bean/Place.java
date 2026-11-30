@@ -1,6 +1,6 @@
 package main.java.model.bean;
 
-import java.util.Date;
+import java.time.LocalDateTime;
 
 public class Place {
 	int id;
@@ -11,7 +11,7 @@ public class Place {
 	String address;
 	String description;
 	String imageUrl;
-	Date createdAt;
+	LocalDateTime createdAt;
 	public int getId() {
 		return id;
 	}
@@ -60,10 +60,10 @@ public class Place {
 	public void setImageUrl(String imageUrl) {
 		this.imageUrl = imageUrl;
 	}
-	public Date getCreatedAt() {
+	public LocalDateTime getCreatedAt() {
 		return createdAt;
 	}
-	public void setCreatedAt(Date createdAt) {
+	public void setCreatedAt(LocalDateTime createdAt) {
 		this.createdAt = createdAt;
 	}
 	
