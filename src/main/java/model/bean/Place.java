@@ -1,4 +1,4 @@
-package main.java.model.bean;
+package model.bean;
 
 import java.time.LocalDateTime;
 

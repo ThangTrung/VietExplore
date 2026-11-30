@@ -1,4 +1,4 @@
-package main.java.model.bean;
+package model.bean;
 
 public class User {
 	int id;

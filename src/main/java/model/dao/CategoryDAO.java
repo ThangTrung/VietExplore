@@ -1,10 +1,11 @@
-package main.java.model.dao;
+package model.dao;
 
 import java.sql.*;
+
 import java.util.*;
 
-import main.java.model.bean.Category;
-import main.java.util.DBConnection;
+import model.bean.Category;
+import util.DBConnection;
 
 public class CategoryDAO {
 	public List<Category> getAllUsers() throws SQLException{

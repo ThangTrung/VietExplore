@@ -1,4 +1,4 @@
-package main.java.model.bo;
+package model.bo;
 
 public class PlaceBO {
 

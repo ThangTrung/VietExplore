@@ -1,11 +1,10 @@
-package main.java.model.dao;
+package model.dao;
 
 import java.sql.*;
-import java.util.*;
-import main.java.model.bean.Place;
-import main.java.model.bean.User;
-import main.java.util.DBConnection;
 
+import java.util.*;
+import model.bean.*;
+import util.*;
 public class PlaceDAO {
 	public List<Place> getAllPlaces() throws SQLException{
 		List<Place> result = new ArrayList<>();
