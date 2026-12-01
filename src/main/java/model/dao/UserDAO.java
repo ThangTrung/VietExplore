@@ -64,6 +64,7 @@ public class UserDAO {
 					
 					result.setId(rs.getInt("id"));
 					result.setUsername(rs.getString("username"));
+					result.setPassword(rs.getString("password"));
 					result.setRole(rs.getString("role"));
 					result.setFullname(rs.getString("fullname"));
 				}

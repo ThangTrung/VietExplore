@@ -18,6 +18,7 @@ public class PlaceDAO {
 				place.setUserId(rs.getInt("user_id"));
 				place.setCategoryId(rs.getInt("category_id"));
 				place.setName(rs.getString("name"));
+				place.setProvince(rs.getString("province"));
 				place.setAddress(rs.getString("address"));
 				place.setDescription(rs.getString("description"));
 				place.setImageUrl(rs.getString("image_url"));
@@ -46,6 +47,7 @@ public class PlaceDAO {
 					result.setUserId(rs.getInt("user_id"));
 					result.setCategoryId(rs.getInt("category_id"));
 					result.setName(rs.getString("name"));
+					result.setProvince(rs.getString("province"));
 					result.setAddress(rs.getString("address"));
 					result.setDescription(rs.getString("description"));
 					result.setImageUrl(rs.getString("image_url"));
@@ -57,21 +59,27 @@ public class PlaceDAO {
 		return result;
 	}
 	
-	public List<Place> searchPlaces(String keyword, int categoryId) throws SQLException {
+	public boolean insertPlace(Place place) {
+
+		return true;
+	}
+	
+	public List<Place> searchPlaces(String keyword, Integer categoryId) throws SQLException {
 	    List<Place> result = new ArrayList<>();
 
 	    StringBuilder sql = new StringBuilder("SELECT * FROM places WHERE 1=1");
 	    List<Object> params = new ArrayList<>();
 
 	    if (keyword != null && !keyword.trim().isEmpty()) {
-	        sql.append(" AND (name LIKE ? OR province LIKE ? OR address LIKE ?)");
+	        sql.append(" AND (name LIKE ? OR province LIKE ? OR address LIKE ? OR description LIKE ?)");
 	        String like = "%" + keyword.trim() + "%";
+	        params.add(like);
 	        params.add(like);
 	        params.add(like);
 	        params.add(like);
 	    }
 
-	    if (categoryId > 0) {
+	    if (categoryId != null) {
 	        sql.append(" AND category_id = ?");
 	        params.add(categoryId);
 	    }
@@ -105,25 +113,30 @@ public class PlaceDAO {
 	    return result;
 	}
 	
-	public List<Place> getPlacesByUserId() throws SQLException{
+	public List<Place> getPlacesByUserId(int userId) throws SQLException{
 		List<Place> result = new ArrayList<>();
 		try(Connection conn = DBConnection.getConnection();
-			PreparedStatement pstm = conn.prepareStatement("SELECT * FROM places WHERE user_id = ?");	
-			ResultSet rs = pstm.executeQuery()) {
+			PreparedStatement pstm = conn.prepareStatement("SELECT * FROM places WHERE user_id = ?"))	
+			{
+				pstm.setInt(1, userId);
+				try(ResultSet rs = pstm.executeQuery()) {
+					while(rs.next()) {
+						Place place = new Place();
+						place.setId(rs.getInt("id"));
+						place.setUserId(rs.getInt("user_id"));
+						place.setCategoryId(rs.getInt("category_id"));
+						place.setName(rs.getString("name"));
+						place.setProvince(rs.getString("province"));
+						place.setAddress(rs.getString("address"));
+						place.setDescription(rs.getString("description"));
+						place.setImageUrl(rs.getString("image_url"));
+						place.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
+						
+						result.add(place);
+					}
+				}
 			
-			while(rs.next()) {
-				Place place = new Place();
-				place.setId(rs.getInt("id"));
-				place.setUserId(rs.getInt("user_id"));
-				place.setCategoryId(rs.getInt("category_id"));
-				place.setName(rs.getString("name"));
-				place.setAddress(rs.getString("address"));
-				place.setDescription(rs.getString("description"));
-				place.setImageUrl(rs.getString("image_url"));
-				place.setCreatedAt(rs.getTimestamp("created_at").toLocalDateTime());
-				
-				result.add(place);
-			}
+			
 			
 		}
 		return result;
@@ -133,7 +146,7 @@ public class PlaceDAO {
 		String sql = "UPDATE places "
 				+ "SET user_id = ?, category_id = ?, "
 				+ "name = ?, province = ?, address = ?, "
-				+ "description = ?, image_url = ?, "
+				+ "description = ?, image_url = ? "
 				+ "WHERE id = ?";
 		try(Connection conn = DBConnection.getConnection();
 			PreparedStatement pstm = conn.prepareStatement(sql)) {

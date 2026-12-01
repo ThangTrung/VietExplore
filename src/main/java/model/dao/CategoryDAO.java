@@ -8,7 +8,7 @@ import model.bean.Category;
 import util.DBConnection;
 
 public class CategoryDAO {
-	public List<Category> getAllUsers() throws SQLException{
+	public List<Category> getAllCategories() throws SQLException{
 		List<Category> result = new ArrayList<>();
 		try(Connection conn = DBConnection.getConnection();
 			PreparedStatement pstm = conn.prepareStatement("SELECT * FROM categories");	
