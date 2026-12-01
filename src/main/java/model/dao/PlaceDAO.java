@@ -59,9 +59,32 @@ public class PlaceDAO {
 		return result;
 	}
 	
-	public boolean insertPlace(Place place) {
+	public boolean insertPlace(Place place) throws SQLException{
+		String sql = "INSERT INTO places "
+				+ "(user_id, category_id, "
+				+ "name, province, address, "
+				+ "description, image_url) "
+				+ "VALUES (?, ?, ?, ?, ?, ?, ?)";
+		
+		try(Connection conn = DBConnection.getConnection();
+			PreparedStatement pstm = conn.prepareStatement(sql)) {
+			
+			pstm.setInt(1, place.getUserId());
+			pstm.setInt(2, place.getCategoryId());
+			pstm.setString(3, place.getName());
+			pstm.setString(4, place.getProvince());
+			pstm.setString(5, place.getAddress());
+			pstm.setString(6, place.getDescription());
+			String img = place.getImageUrl();
+			if (img == null || img.trim().isEmpty()) {
+			    pstm.setNull(7, java.sql.Types.VARCHAR);
+			} else {
+			    pstm.setString(7, img.trim());
+			}
+			
+			return pstm.executeUpdate() > 0;
+		}
 
-		return true;
 	}
 	
 	public List<Place> searchPlaces(String keyword, Integer categoryId) throws SQLException {
@@ -156,7 +179,12 @@ public class PlaceDAO {
 			pstm.setString(4, place.getProvince());
 			pstm.setString(5, place.getAddress());
 			pstm.setString(6, place.getDescription());
-			pstm.setString(7, place.getImageUrl());
+			String img = place.getImageUrl();
+			if (img == null || img.trim().isEmpty()) {
+			    pstm.setNull(7, java.sql.Types.VARCHAR);
+			} else {
+			    pstm.setString(7, img.trim());
+			}
 			pstm.setInt(8, place.getId());
 			return pstm.executeUpdate() > 0;
 		}
