@@ -26,9 +26,7 @@
                   action="${pageContext.request.contextPath}/auth?action=register"
                   method="post">
 
-                <input type="hidden" name="csrfToken"
-                       value="<c:out value='${not empty requestScope.csrfToken ? requestScope.csrfToken : sessionScope.csrfToken}' />">
-
+                
                 <div class="form-group">
 
                     <label for="fullname">Họ và tên</label>

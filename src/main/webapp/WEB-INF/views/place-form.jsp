@@ -32,9 +32,7 @@
                   action="${pageContext.request.contextPath}/places?action=${editing ? 'update' : 'create'}"
                   method="post">
 
-                <input type="hidden" name="csrfToken"
-                       value="<c:out value='${not empty requestScope.csrfToken ? requestScope.csrfToken : sessionScope.csrfToken}' />">
-
+                
                 <c:if test="${editing}">
                     <input type="hidden" name="id"
                            value="<c:out value='${place.id}' />">

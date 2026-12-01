@@ -38,6 +38,7 @@
                 <div class="alert alert-success">
                     <c:out value="${sessionScope.success}" />
                 </div>
+                <c:remove var="success" scope="session" />
             </c:if>
 
             <c:choose>
@@ -127,9 +128,7 @@
                                                         <input type="hidden" name="id"
                                                                value="<c:out value='${item.id}' />">
 
-                                                        <input type="hidden" name="csrfToken"
-                                                               value="<c:out value='${not empty requestScope.csrfToken ? requestScope.csrfToken : sessionScope.csrfToken}' />">
-
+                                                        
                                                         <button type="submit"
                                                                 class="btn btn-small btn-danger">
                                                             Xóa
