@@ -1,4 +1,3 @@
-
 package controller;
 
 import java.io.IOException;
@@ -10,10 +9,12 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
-import model.UserDAO;
+import model.bean.User;
+import model.bo.UserBO;
 
 @WebServlet("/auth")
 public class AuthServlet extends HttpServlet {
+
 	private static final long serialVersionUID = 1L;
 
 	@Override
@@ -26,19 +27,27 @@ public class AuthServlet extends HttpServlet {
 			action = "login";
 		}
 
+		if (!action.equals("login") && !action.equals("register")) {
+
+			response.sendError(HttpServletResponse.SC_NOT_FOUND);
+			return;
+		}
+
 		HttpSession session = request.getSession(false);
 
 		if (session != null && session.getAttribute("currentUser") != null) {
+
 			response.sendRedirect(request.getContextPath() + "/places?action=home");
 			return;
 		}
 
 		if (action.equals("login")) {
+
 			request.getRequestDispatcher("/WEB-INF/views/login.jsp").forward(request, response);
-		} else if (action.equals("register")) {
-			request.getRequestDispatcher("/WEB-INF/views/register.jsp").forward(request, response);
+
 		} else {
-			response.sendError(HttpServletResponse.SC_NOT_FOUND);
+
+			request.getRequestDispatcher("/WEB-INF/views/register.jsp").forward(request, response);
 		}
 	}
 
@@ -50,33 +59,41 @@ public class AuthServlet extends HttpServlet {
 
 		String action = request.getParameter("action");
 
-		if (action == null) {
-			response.sendError(HttpServletResponse.SC_NOT_FOUND);
+		if ("logout".equals(action)) {
+			logout(request, response);
 			return;
 		}
 
-		if (action.equals("logout")) {
-			logout(request, response);
+		if (!"login".equals(action) && !"register".equals(action)) {
+
+			response.sendError(HttpServletResponse.SC_NOT_FOUND);
 			return;
 		}
 
 		HttpSession session = request.getSession(false);
 
 		if (session != null && session.getAttribute("currentUser") != null) {
+
 			response.sendRedirect(request.getContextPath() + "/places?action=home");
 			return;
 		}
 
 		try {
+
 			if (action.equals("login")) {
 				login(request, response);
-			} else if (action.equals("register")) {
-				register(request, response);
 			} else {
-				response.sendError(HttpServletResponse.SC_NOT_FOUND);
+				register(request, response);
 			}
+
+		} catch (IllegalArgumentException e) {
+
+			response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+
 		} catch (SQLException e) {
+
 			getServletContext().log("Lỗi truy xuất tài khoản", e);
+
 			response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
 		}
 	}
@@ -90,23 +107,20 @@ public class AuthServlet extends HttpServlet {
 		if (username == null || username.trim().isEmpty() || password == null || password.isEmpty()) {
 
 			request.setAttribute("error", "Vui lòng nhập đầy đủ thông tin");
+
 			request.getRequestDispatcher("/WEB-INF/views/login.jsp").forward(request, response);
 			return;
 		}
 
-		username = username.trim();
+		UserBO userBO = new UserBO();
 
-		UserDAO userDAO = new UserDAO();
-		User user = userDAO.getUserByUsername(username);
+		User user = userBO.login(username, password);
 
-		if (user == null || !password.equals(user.getPassword())) {
+		if (user == null) {
+
 			request.setAttribute("error", "Sai tên đăng nhập hoặc mật khẩu");
-			request.getRequestDispatcher("/WEB-INF/views/login.jsp").forward(request, response);
-			return;
-		}
 
-		if (!"USER".equals(user.getRole()) && !"ADMIN".equals(user.getRole())) {
-			response.sendError(HttpServletResponse.SC_FORBIDDEN);
+			request.getRequestDispatcher("/WEB-INF/views/login.jsp").forward(request, response);
 			return;
 		}
 
@@ -116,9 +130,8 @@ public class AuthServlet extends HttpServlet {
 			oldSession.invalidate();
 		}
 
-		user.setPassword(null);
-
 		HttpSession session = request.getSession();
+
 		session.setAttribute("currentUser", user);
 
 		response.sendRedirect(request.getContextPath() + "/places?action=home");
@@ -127,46 +140,36 @@ public class AuthServlet extends HttpServlet {
 	private void register(HttpServletRequest request, HttpServletResponse response)
 			throws ServletException, IOException, SQLException {
 
-		String fullname = request.getParameter("fullname");
-		String username = request.getParameter("username");
-		String password = request.getParameter("password");
+		User user = new User();
+
+		user.setFullname(request.getParameter("fullname"));
+		user.setUsername(request.getParameter("username"));
+		user.setPassword(request.getParameter("password"));
+
 		String confirmPassword = request.getParameter("confirmPassword");
 
-		String error = null;
+		UserBO userBO = new UserBO();
 
-		if (fullname == null || fullname.trim().isEmpty() || username == null || username.trim().isEmpty()
-				|| password == null || password.isEmpty() || confirmPassword == null || confirmPassword.isEmpty()) {
-
-			error = "Vui lòng nhập đầy đủ thông tin";
-
-		} else if (username.trim().length() > 50 || fullname.trim().length() > 100 || password.length() > 100) {
-
-			error = "Thông tin nhập vượt quá độ dài cho phép";
-
-		} else if (!password.equals(confirmPassword)) {
-
-			error = "Mật khẩu xác nhận không khớp";
-		}
+		String error = userBO.validateRegistration(user, confirmPassword);
 
 		if (error != null) {
+
 			request.setAttribute("error", error);
+
 			request.getRequestDispatcher("/WEB-INF/views/register.jsp").forward(request, response);
 			return;
 		}
 
-		UserDAO userDAO = new UserDAO();
+		if (userBO.register(user)) {
 
-		User user = new User();
-		user.setFullname(fullname.trim());
-		user.setUsername(username.trim());
-		user.setPassword(password);
-		user.setRole("USER");
-
-		if (userDAO.insertUser(user)) {
 			request.getSession().setAttribute("success", "Đăng ký thành công");
+
 			response.sendRedirect(request.getContextPath() + "/auth?action=login");
+
 		} else {
+
 			request.setAttribute("error", "Tên đăng nhập đã tồn tại");
+
 			request.getRequestDispatcher("/WEB-INF/views/register.jsp").forward(request, response);
 		}
 	}

@@ -1,4 +1,3 @@
-
 package controller;
 
 import java.io.IOException;
@@ -11,12 +10,15 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
-import model.CategoryDAO;
-import model.Place;
-import model.PlaceDAO;
+import model.bean.Place;
+import model.bean.User;
+import model.bo.CategoryBO;
+import model.bo.PlaceBO;
+import model.bo.UserBO;
 
 @WebServlet("/places")
 public class PlaceServlet extends HttpServlet {
+
 	private static final long serialVersionUID = 1L;
 
 	@Override
@@ -30,13 +32,17 @@ public class PlaceServlet extends HttpServlet {
 		}
 
 		try {
+
 			if (action.equals("home")) {
+
 				showHome(request, response);
 
 			} else if (action.equals("list")) {
+
 				showList(request, response);
 
 			} else if (action.equals("detail")) {
+
 				showDetail(request, response);
 
 			} else if (action.equals("create") || action.equals("edit") || action.equals("myplaces")) {
@@ -48,21 +54,35 @@ public class PlaceServlet extends HttpServlet {
 				}
 
 				if (action.equals("create")) {
-					showCreate(request, response);
+
+					showForm(request, response, new Place());
+
 				} else if (action.equals("edit")) {
+
 					showEdit(request, response, currentUser);
+
 				} else {
+
 					showMyPlaces(request, response, currentUser);
 				}
 
 			} else {
+
 				response.sendError(HttpServletResponse.SC_NOT_FOUND);
 			}
 
-		} catch (NumberFormatException e) {
+		} catch (SecurityException e) {
+
+			response.sendError(HttpServletResponse.SC_FORBIDDEN);
+
+		} catch (IllegalArgumentException e) {
+
 			response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+
 		} catch (SQLException e) {
+
 			getServletContext().log("Lỗi truy xuất địa điểm", e);
+
 			response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
 		}
 	}
@@ -88,20 +108,32 @@ public class PlaceServlet extends HttpServlet {
 		}
 
 		try {
+
 			if (action.equals("create")) {
+
 				savePlace(request, response, currentUser, false);
 
 			} else if (action.equals("update")) {
+
 				savePlace(request, response, currentUser, true);
 
-			} else if (action.equals("delete")) {
+			} else {
+
 				deletePlace(request, response, currentUser);
 			}
 
-		} catch (NumberFormatException e) {
+		} catch (SecurityException e) {
+
+			response.sendError(HttpServletResponse.SC_FORBIDDEN);
+
+		} catch (IllegalArgumentException e) {
+
 			response.sendError(HttpServletResponse.SC_BAD_REQUEST);
+
 		} catch (SQLException e) {
+
 			getServletContext().log("Lỗi xử lý địa điểm", e);
+
 			response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
 		}
 	}
@@ -109,11 +141,12 @@ public class PlaceServlet extends HttpServlet {
 	private void showHome(HttpServletRequest request, HttpServletResponse response)
 			throws ServletException, IOException, SQLException {
 
-		PlaceDAO placeDAO = new PlaceDAO();
-		CategoryDAO categoryDAO = new CategoryDAO();
+		PlaceBO placeBO = new PlaceBO();
+		CategoryBO categoryBO = new CategoryBO();
 
-		request.setAttribute("places", placeDAO.getAllPlaces());
-		request.setAttribute("categories", categoryDAO.getAllCategories());
+		request.setAttribute("places", placeBO.getAllPlaces());
+
+		request.setAttribute("categories", categoryBO.getAllCategories());
 
 		request.getRequestDispatcher("/WEB-INF/views/home.jsp").forward(request, response);
 	}
@@ -127,6 +160,7 @@ public class PlaceServlet extends HttpServlet {
 		Integer categoryId = null;
 
 		if (!category.isEmpty()) {
+
 			categoryId = Integer.parseInt(category);
 
 			if (categoryId <= 0) {
@@ -135,19 +169,23 @@ public class PlaceServlet extends HttpServlet {
 			}
 		}
 
-		PlaceDAO placeDAO = new PlaceDAO();
-		CategoryDAO categoryDAO = new CategoryDAO();
+		PlaceBO placeBO = new PlaceBO();
+		CategoryBO categoryBO = new CategoryBO();
 
 		List<Place> places;
 
 		if (keyword.isEmpty() && categoryId == null) {
-			places = placeDAO.getAllPlaces();
+
+			places = placeBO.getAllPlaces();
+
 		} else {
-			places = placeDAO.searchPlaces(keyword, categoryId);
+
+			places = placeBO.searchPlaces(keyword, categoryId);
 		}
 
 		request.setAttribute("places", places);
-		request.setAttribute("categories", categoryDAO.getAllCategories());
+
+		request.setAttribute("categories", categoryBO.getAllCategories());
 
 		request.setAttribute("keyword", keyword);
 		request.setAttribute("categoryId", categoryId);
@@ -160,26 +198,38 @@ public class PlaceServlet extends HttpServlet {
 
 		int id = getId(request);
 
-		PlaceDAO placeDAO = new PlaceDAO();
-		Place place = placeDAO.getPlaceById(id);
+		PlaceBO placeBO = new PlaceBO();
+		CategoryBO categoryBO = new CategoryBO();
+		UserBO userBO = new UserBO();
+
+		Place place = placeBO.getPlaceById(id);
 
 		if (place == null) {
 			response.sendError(HttpServletResponse.SC_NOT_FOUND);
 			return;
 		}
 
+		User author = userBO.getUserById(place.getUserId());
+
+		if (author != null) {
+			request.setAttribute("authorName", author.getFullname());
+		}
+
 		request.setAttribute("place", place);
+
+		request.setAttribute("categories", categoryBO.getAllCategories());
 
 		request.getRequestDispatcher("/WEB-INF/views/detail.jsp").forward(request, response);
 	}
 
-	private void showCreate(HttpServletRequest request, HttpServletResponse response)
+	private void showForm(HttpServletRequest request, HttpServletResponse response, Place place)
 			throws ServletException, IOException, SQLException {
 
-		CategoryDAO categoryDAO = new CategoryDAO();
+		CategoryBO categoryBO = new CategoryBO();
 
-		request.setAttribute("place", new Place());
-		request.setAttribute("categories", categoryDAO.getAllCategories());
+		request.setAttribute("place", place);
+
+		request.setAttribute("categories", categoryBO.getAllCategories());
 
 		request.getRequestDispatcher("/WEB-INF/views/place-form.jsp").forward(request, response);
 	}
@@ -189,129 +239,114 @@ public class PlaceServlet extends HttpServlet {
 
 		int id = getId(request);
 
-		PlaceDAO placeDAO = new PlaceDAO();
-		Place place = placeDAO.getPlaceById(id);
+		PlaceBO placeBO = new PlaceBO();
+
+		Place place = placeBO.getPlaceById(id);
 
 		if (place == null) {
 			response.sendError(HttpServletResponse.SC_NOT_FOUND);
 			return;
 		}
 
-		if (!canManage(currentUser, place)) {
+		if (!placeBO.canManage(currentUser, place)) {
 			response.sendError(HttpServletResponse.SC_FORBIDDEN);
 			return;
 		}
 
-		CategoryDAO categoryDAO = new CategoryDAO();
-
-		request.setAttribute("place", place);
-		request.setAttribute("categories", categoryDAO.getAllCategories());
-
-		request.getRequestDispatcher("/WEB-INF/views/place-form.jsp").forward(request, response);
+		showForm(request, response, place);
 	}
 
 	private void savePlace(HttpServletRequest request, HttpServletResponse response, User currentUser, boolean isUpdate)
 			throws ServletException, IOException, SQLException {
 
-		PlaceDAO placeDAO = new PlaceDAO();
-		CategoryDAO categoryDAO = new CategoryDAO();
+		PlaceBO placeBO = new PlaceBO();
 
 		Place place;
 
 		if (isUpdate) {
+
 			int id = getId(request);
 
-			place = placeDAO.getPlaceById(id);
+			place = placeBO.getPlaceById(id);
 
 			if (place == null) {
 				response.sendError(HttpServletResponse.SC_NOT_FOUND);
 				return;
 			}
 
-			if (!canManage(currentUser, place)) {
+			if (!placeBO.canManage(currentUser, place)) {
 				response.sendError(HttpServletResponse.SC_FORBIDDEN);
 				return;
 			}
 
 		} else {
+
 			place = new Place();
-			place.setUserId(currentUser.getId());
 		}
 
-		String name = getInput(request, "name");
-		String province = getInput(request, "province");
-		String address = getInput(request, "address");
-		String description = getInput(request, "description");
-		String imageUrl = getInput(request, "imageUrl");
+		place.setName(getInput(request, "name"));
+		place.setProvince(getInput(request, "province"));
+		place.setAddress(getInput(request, "address"));
+		place.setDescription(getInput(request, "description"));
+		place.setImageUrl(getInput(request, "imageUrl"));
 
 		int categoryId;
 
 		try {
+
 			categoryId = Integer.parseInt(getInput(request, "categoryId"));
+
 		} catch (NumberFormatException e) {
+
 			categoryId = 0;
 		}
 
-		place.setName(name);
-		place.setProvince(province);
-		place.setAddress(address);
-		place.setDescription(description);
-		place.setImageUrl(imageUrl);
 		place.setCategoryId(categoryId);
 
-		List<Category> categories = categoryDAO.getAllCategories();
-
-		String error = null;
-
-		if (name.isEmpty() || province.isEmpty() || address.isEmpty() || description.isEmpty()) {
-
-			error = "Vui lòng nhập đầy đủ thông tin";
-
-		} else if (name.length() > 200 || province.length() > 100 || address.length() > 255
-				|| imageUrl.length() > 500) {
-
-			error = "Thông tin nhập vượt quá độ dài cho phép";
-
-		} else if (!isValidCategory(categoryId, categories)) {
-
-			error = "Danh mục không hợp lệ";
-		}
+		String error = placeBO.validatePlace(place);
 
 		if (error != null) {
-			request.setAttribute("error", error);
-			request.setAttribute("place", place);
-			request.setAttribute("categories", categories);
 
-			request.getRequestDispatcher("/WEB-INF/views/place-form.jsp").forward(request, response);
+			request.setAttribute("error", error);
+
+			showForm(request, response, place);
 			return;
 		}
 
 		boolean result;
 
 		if (isUpdate) {
-			result = placeDAO.updatePlace(place);
+
+			result = placeBO.updatePlace(place, currentUser);
+
 		} else {
-			result = placeDAO.insertPlace(place);
+
+			result = placeBO.insertPlace(place, currentUser);
 		}
 
 		if (!result) {
+
 			if (isUpdate) {
+
 				error = "Cập nhật địa điểm thất bại";
+
 			} else {
+
 				error = "Thêm địa điểm thất bại";
 			}
 
 			request.setAttribute("error", error);
-			request.setAttribute("place", place);
-			request.setAttribute("categories", categories);
 
-			request.getRequestDispatcher("/WEB-INF/views/place-form.jsp").forward(request, response);
+			showForm(request, response, place);
 			return;
 		}
 
 		if (isUpdate) {
+
 			request.getSession().setAttribute("success", "Cập nhật địa điểm thành công");
+
 		} else {
+
 			request.getSession().setAttribute("success", "Thêm địa điểm thành công");
 		}
 
@@ -323,20 +358,22 @@ public class PlaceServlet extends HttpServlet {
 
 		int id = getId(request);
 
-		PlaceDAO placeDAO = new PlaceDAO();
-		Place place = placeDAO.getPlaceById(id);
+		PlaceBO placeBO = new PlaceBO();
+
+		Place place = placeBO.getPlaceById(id);
 
 		if (place == null) {
 			response.sendError(HttpServletResponse.SC_NOT_FOUND);
 			return;
 		}
 
-		if (!canManage(currentUser, place)) {
+		if (!placeBO.canManage(currentUser, place)) {
 			response.sendError(HttpServletResponse.SC_FORBIDDEN);
 			return;
 		}
 
-		if (!placeDAO.deletePlace(id)) {
+		if (!placeBO.deletePlace(id, currentUser)) {
+
 			response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
 			return;
 		}
@@ -349,11 +386,12 @@ public class PlaceServlet extends HttpServlet {
 	private void showMyPlaces(HttpServletRequest request, HttpServletResponse response, User currentUser)
 			throws ServletException, IOException, SQLException {
 
-		PlaceDAO placeDAO = new PlaceDAO();
+		PlaceBO placeBO = new PlaceBO();
+		CategoryBO categoryBO = new CategoryBO();
 
-		List<Place> places = placeDAO.getPlacesByUserId(currentUser.getId());
+		request.setAttribute("places", placeBO.getPlacesByUserId(currentUser.getId()));
 
-		request.setAttribute("places", places);
+		request.setAttribute("categories", categoryBO.getAllCategories());
 
 		request.getRequestDispatcher("/WEB-INF/views/my-places.jsp").forward(request, response);
 	}
@@ -365,6 +403,7 @@ public class PlaceServlet extends HttpServlet {
 		if (session == null || session.getAttribute("currentUser") == null) {
 
 			response.sendRedirect(request.getContextPath() + "/auth?action=login");
+
 			return null;
 		}
 
@@ -373,26 +412,11 @@ public class PlaceServlet extends HttpServlet {
 		if (!"USER".equals(currentUser.getRole()) && !"ADMIN".equals(currentUser.getRole())) {
 
 			response.sendError(HttpServletResponse.SC_FORBIDDEN);
+
 			return null;
 		}
 
 		return currentUser;
-	}
-
-	private boolean canManage(User currentUser, Place place) {
-
-		return "ADMIN".equals(currentUser.getRole()) || currentUser.getId() == place.getUserId();
-	}
-
-	private boolean isValidCategory(int categoryId, List<Category> categories) {
-
-		for (Category category : categories) {
-			if (category.getId() == categoryId) {
-				return true;
-			}
-		}
-
-		return false;
 	}
 
 	private String getInput(HttpServletRequest request, String name) {
@@ -421,8 +445,11 @@ public class PlaceServlet extends HttpServlet {
 			throws IOException {
 
 		if ("ADMIN".equals(currentUser.getRole())) {
+
 			response.sendRedirect(request.getContextPath() + "/admin");
+
 		} else {
+
 			response.sendRedirect(request.getContextPath() + "/places?action=myplaces");
 		}
 	}

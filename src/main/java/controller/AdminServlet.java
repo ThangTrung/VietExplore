@@ -1,9 +1,7 @@
-
 package controller;
 
 import java.io.IOException;
 import java.sql.SQLException;
-import java.util.List;
 
 import jakarta.servlet.ServletException;
 import jakarta.servlet.annotation.WebServlet;
@@ -11,12 +9,14 @@ import jakarta.servlet.http.HttpServlet;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
-import model.Place;
-import model.PlaceDAO;
-import model.UserDAO;
+import model.bean.User;
+import model.bo.CategoryBO;
+import model.bo.PlaceBO;
+import model.bo.UserBO;
 
 @WebServlet("/admin")
 public class AdminServlet extends HttpServlet {
+
 	private static final long serialVersionUID = 1L;
 
 	@Override
@@ -28,12 +28,14 @@ public class AdminServlet extends HttpServlet {
 		if (session == null || session.getAttribute("currentUser") == null) {
 
 			response.sendRedirect(request.getContextPath() + "/auth?action=login");
+
 			return;
 		}
 
 		User currentUser = (User) session.getAttribute("currentUser");
 
 		if (!"ADMIN".equals(currentUser.getRole())) {
+
 			response.sendError(HttpServletResponse.SC_FORBIDDEN);
 			return;
 		}
@@ -45,18 +47,24 @@ public class AdminServlet extends HttpServlet {
 		}
 
 		try {
+
 			if (action.equals("places")) {
+
 				showPlaces(request, response);
 
 			} else if (action.equals("users")) {
+
 				showUsers(request, response);
 
 			} else {
+
 				response.sendError(HttpServletResponse.SC_NOT_FOUND);
 			}
 
 		} catch (SQLException e) {
+
 			getServletContext().log("Lỗi truy xuất dữ liệu quản trị", e);
+
 			response.sendError(HttpServletResponse.SC_INTERNAL_SERVER_ERROR);
 		}
 	}
@@ -64,11 +72,15 @@ public class AdminServlet extends HttpServlet {
 	private void showPlaces(HttpServletRequest request, HttpServletResponse response)
 			throws ServletException, IOException, SQLException {
 
-		PlaceDAO placeDAO = new PlaceDAO();
+		PlaceBO placeBO = new PlaceBO();
+		CategoryBO categoryBO = new CategoryBO();
+		UserBO userBO = new UserBO();
 
-		List<Place> places = placeDAO.getAllPlaces();
+		request.setAttribute("places", placeBO.getAllPlaces());
 
-		request.setAttribute("places", places);
+		request.setAttribute("categories", categoryBO.getAllCategories());
+
+		request.setAttribute("users", userBO.getAllUsers());
 
 		request.getRequestDispatcher("/WEB-INF/views/admin-places.jsp").forward(request, response);
 	}
@@ -76,15 +88,9 @@ public class AdminServlet extends HttpServlet {
 	private void showUsers(HttpServletRequest request, HttpServletResponse response)
 			throws ServletException, IOException, SQLException {
 
-		UserDAO userDAO = new UserDAO();
+		UserBO userBO = new UserBO();
 
-		List<User> users = userDAO.getAllUsers();
-
-		for (User user : users) {
-			user.setPassword(null);
-		}
-
-		request.setAttribute("users", users);
+		request.setAttribute("users", userBO.getAllUsers());
 
 		request.getRequestDispatcher("/WEB-INF/views/admin-users.jsp").forward(request, response);
 	}
