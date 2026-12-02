@@ -119,8 +119,7 @@
                                   action="${pageContext.request.contextPath}/auth?action=logout"
                                   method="post">
 
-                                <input type="hidden" name="csrfToken"
-                                       value="<c:out value='${not empty requestScope.csrfToken ? requestScope.csrfToken : sessionScope.csrfToken}' />">
+                                
 
                                 <button type="submit"
                                         class="logout-button">

@@ -26,14 +26,13 @@
                 <div class="alert alert-success">
                     <c:out value="${sessionScope.success}" />
                 </div>
+                <c:remove var="success" scope="session" />
             </c:if>
 
             <form action="${pageContext.request.contextPath}/auth?action=login"
                   method="post">
 
-                <input type="hidden" name="csrfToken"
-                       value="<c:out value='${not empty requestScope.csrfToken ? requestScope.csrfToken : sessionScope.csrfToken}' />">
-
+               
                 <div class="form-group">
 
                     <label for="username">Tên đăng nhập</label>
